@@ -520,6 +520,13 @@ The function receives one or more datasets of type ``xarray.Dataset``
 as defined by *InputDatasets* and optional keyword-arguments as
 given by *InputParameters*, if any. It must return a new ``xarray.Dataset``
 with same spatial coordinates as the inputs.
+If *InputDatasets* is omitted or empty, the function is called once with only
+*InputParameters* and must return a complete
+``xcube.core.mldataset.MultiLevelDataset``. The server owns the returned
+dataset and closes it on shutdown or reload. See
+``examples/serve/cog-timeseries-demo/config.yaml`` for a standalone factory
+that combines twelve monthly COGs using their native overviews.
+
 If "resample_in_time.py" is compressed among any other modules in a zip archive, the original module name
 must be indicated by the prefix to the function name:
 
@@ -536,14 +543,15 @@ by colon-separated module name, if *Path* references a package or Zip file.
 The callable is either a class derived from
 ``xcube.core.mldataset.MultiLevelDataset`` or a function that returns
 an instance of ``xcube.core.mldataset.MultiLevelDataset``.
-The callable receives one or more datasets of type
+The callable receives zero or more datasets of type
 ``xcube.core.mldataset.MultiLevelDataset`` as defined by *InputDatasets*
 and optional keyword-arguments as given by *InputParameters*, if any.
 
-*InputDatasets* [mandatory]
-specifies the input datasets passed to *Function* or *Class*.
+*InputDatasets* [optional]
+specifies the input datasets passed to *Function* or *Class*. If omitted or
+empty, the callable creates a standalone multi-level dataset.
 
-*InputParameters* [mandatory]
+*InputParameters* [optional]
 specifies optional keyword arguments passed to *Function* or *Class*.
 In the example, *InputParameters* defines which kind of resampling
 should be performed.

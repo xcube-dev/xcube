@@ -3,6 +3,7 @@
 # https://opensource.org/licenses/MIT.
 
 import unittest
+from unittest.mock import Mock
 
 from xcube.constants import CRS84
 from xcube.core.gridmapping import GridMapping
@@ -13,6 +14,25 @@ from .helpers import get_test_dataset
 
 
 class BaseMultiLevelDatasetTest(unittest.TestCase):
+    def test_closes_source_without_requesting_levels(self):
+        ds = get_test_dataset()
+        close = Mock()
+        ds.set_close(close)
+        ml_ds = BaseMultiLevelDataset(ds)
+        ml_ds.close()
+        ml_ds.close()
+        close.assert_called_once()
+
+    def test_closes_source_after_rechunking_levels(self):
+        ds = get_test_dataset()
+        close = Mock()
+        ds.set_close(close)
+        ml_ds = BaseMultiLevelDataset(ds)
+        ml_ds.get_dataset(0)
+        ml_ds.get_dataset(1)
+        ml_ds.close()
+        close.assert_called_once()
+
     def test_basic_props(self):
         ds = get_test_dataset()
         ml_ds = BaseMultiLevelDataset(ds)

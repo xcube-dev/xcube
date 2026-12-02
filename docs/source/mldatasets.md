@@ -28,6 +28,53 @@ default data format is the xcube _Levels_ format, named `levels`.
 xcube also supports the Cloud Optimized GeoTIFF (COG) and the JPEG 2000 format 
 for reading multi-resolution datasets.
 
+Temporal File Collections
+-------------------------
+
+`ConcatenatedMultiLevelDataset` combines single-timestep multi-level datasets
+in chronological order. It concatenates corresponding spatial levels, retaining
+native overviews and lazy pixel reads. Children must have matching grids, CRS,
+variable schemas, and level counts. Supply one timestamp per child, or let it
+infer scalar or singleton source time coordinates. Duplicate timestamps are
+rejected, and irregular time spacing is supported.
+
+For a folder containing COGs named `2026-01-01.tif`, `2026-02-01.tif`, and so on:
+
+```python
+from pathlib import Path
+
+import numpy as np
+
+from xcube.core.mldataset import open_ml_dataset_from_cogs
+
+ml = open_ml_dataset_from_cogs(
+    "path/to/cogs",
+    time_from_path=lambda path: np.datetime64(Path(path).stem, "ns"),
+    tile_size=(256, 256),
+)
+try:
+    # Level 2 reads the native overview at factor four.
+    ds = ml.get_dataset(2)
+    tile = ds.data.sel(time="2026-06-01").isel(
+        y=slice(0, 64), x=slice(0, 64)
+    ).compute()
+finally:
+    ml.close()
+```
+
+The opener takes a snapshot of the files matching `pattern` (default `*.tif`).
+COGs must have consecutive power-of-two overviews. Raster bands are exposed in
+the `data` variable, with a `band` dimension for multiband files. Level
+construction opens metadata for every source, while time chunks of one allow
+pixel reads to skip unselected timesteps. The concatenation owns its child
+datasets and releases them on `close()` or failed level construction.
+
+For other formats, construct children with the corresponding MLD implementation
+and pass them to `ConcatenatedMultiLevelDataset`. Spatial variables acquire a
+time dimension; non-spatial variables without a time dimension must be equal
+across children. Spatial coordinate bounds remain static, time bounds are
+concatenated, and global attributes come from the earliest child.
+
 The xcube Levels Format
 -----------------------
 

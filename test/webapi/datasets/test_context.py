@@ -235,6 +235,59 @@ class DatasetsContextTest(unittest.TestCase):
             set(ds1.base_dataset.data_vars), set(ds2.base_dataset.data_vars)
         )
 
+    def test_standalone_function_and_class_factories(self):
+        for key in ["Function", "Class"]:
+            with self.subTest(key=key):
+                ctx = get_datasets_ctx(
+                    {
+                        "base_dir": os.path.abspath(
+                            os.path.join(os.path.dirname(__file__), "..", "res")
+                        ),
+                        "Datasets": [
+                            {
+                                "Identifier": "standalone",
+                                "FileSystem": "memory",
+                                "Path": "script.py",
+                                key: "create_standalone_dataset",
+                                "InputParameters": {"value": 9},
+                            }
+                        ],
+                    }
+                )
+                try:
+                    ml = ctx.get_ml_dataset("standalone")
+                    self.assertEqual("standalone", ml.ds_id)
+                    self.assertEqual(2, ml.num_levels)
+                    self.assertEqual((2, 4), ml.get_dataset(1).signal.shape)
+                    self.assertEqual(9, ml.get_dataset(1).signal[0, 0].compute().item())
+                    self.assertIs(ml, ctx.get_ml_dataset("standalone"))
+                finally:
+                    ctx.on_dispose()
+
+    def test_standalone_function_requires_multilevel_dataset(self):
+        ctx = get_datasets_ctx(
+            {
+                "base_dir": os.path.abspath(
+                    os.path.join(os.path.dirname(__file__), "..", "res")
+                ),
+                "Datasets": [
+                    {
+                        "Identifier": "invalid",
+                        "FileSystem": "memory",
+                        "Path": "script.py",
+                        "Function": "create_invalid_standalone_dataset",
+                    }
+                ],
+            }
+        )
+        try:
+            with self.assertRaisesRegex(
+                ApiError.InvalidServerConfig, "must return instance"
+            ):
+                ctx.get_ml_dataset("invalid")
+        finally:
+            ctx.on_dispose()
+
     def test_computed_ml_dataset_call_fails(self):
         ctx = get_datasets_ctx(server_config="config-class.yml")
         with pytest.raises(

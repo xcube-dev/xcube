@@ -863,6 +863,9 @@ def _open_ml_dataset_from_python_code(
     if not is_factory:
         callable_name = dataset_config.get("Function", COMPUTE_DATASET)
     input_dataset_ids = dataset_config.get("InputDatasets", [])
+    # Without inputs the callable creates an MLD, rather than transforming
+    # the corresponding levels of existing input datasets.
+    is_factory = is_factory or not input_dataset_ids
     input_parameters = dataset_config.get("InputParameters", {})
     input_parameters = ctx.eval_config_value(input_parameters)
     chunk_cache_capacity = ctx.get_dataset_chunk_cache_capacity(dataset_config)

@@ -244,10 +244,14 @@ format = "isort xcube test && ruff format xcube test"
 checks = "ruff check xcube test"
 coverage = "coverage erase && pytest --cov=xcube --cov-report= test && coverage html -d .cov-report && coverage report"
 coverage-ci = "coverage erase && pytest --cov=xcube --cov-report= test && coverage xml -o coverage.xml && coverage report"
+# Demos
 server-demo = "xcube serve -vvv -c examples/serve/demo/config.yml"
 viewer-demo = "xcube serve -vvv -c examples/serve/demo/config.yml --open-viewer"
 server-panels-demo = "xcube serve -vvv -c examples/serve/panels-demo/config.yaml"
 viewer-panels-demo = "xcube serve -vvv -c examples/serve/panels-demo/config.yaml --open-viewer"
+generate-cog-timeseries-demo = "python -c \"from pathlib import Path; from examples.mldataset.cog_timeseries import create_cogs; create_cogs(Path('examples/serve/cog-timeseries-demo/cogs'))\""
+server-cog-timeseries-demo = "xcube serve -vvv -c examples/serve/cog-timeseries-demo/config.yaml"
+viewer-cog-timeseries-demo = "xcube serve -vvv -c examples/serve/cog-timeseries-demo/config.yaml --open-viewer"
 
 [tool.pixi.feature.docs.tasks]
 doc-build = "sphinx-build -M html docs/source docs/build"
