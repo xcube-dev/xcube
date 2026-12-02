@@ -120,6 +120,8 @@ mydask.png
 
 # Alternative xcube demo
 examples/serve/demo2/
+# Generated raster data for the COG time series demo
+/examples/serve/cog-timeseries-demo/cogs/
 # pixi environments
 .pixi/*
 !.pixi/config.toml

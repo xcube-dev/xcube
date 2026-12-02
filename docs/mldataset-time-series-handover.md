@@ -5,10 +5,13 @@
 Support a folder containing individual files, each representing one timestep,
 as an efficient `MultiLevelDataset` under `xcube/core/mldataset`.
 
-The user requested analysis of implementation options. Analysis is complete;
-no implementation has been made. This handover is the only repository change
-from that analysis. The design below is a recommendation, not an agreed
-specification.
+The initial analysis is recorded below. The user subsequently requested
+implementation for a collection of COGs, each with three overviews.
+`ConcatenatedMultiLevelDataset` and `open_ml_dataset_from_cogs` now implement
+temporal concatenation with lazy pixel reads and collection-wide metadata
+opening. The [12 COG experiment](../examples/mldataset/README.md) contains
+usage instructions, validation details, and observed local timings. Deferred
+opening of individual source files remains a possible future optimization.
 
 ## Recommended design
 

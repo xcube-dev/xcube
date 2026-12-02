@@ -5,7 +5,11 @@
 import numpy as np
 import xarray as xr
 
-from xcube.core.mldataset import IdentityMultiLevelDataset, MultiLevelDataset
+from xcube.core.mldataset import (
+    BaseMultiLevelDataset,
+    IdentityMultiLevelDataset,
+    MultiLevelDataset,
+)
 
 
 def compute_dataset(ds, period="1W", incl_stdev=False):
@@ -52,6 +56,18 @@ def _categorize_chl(chl):
 
 class CopyMultiLevelDataset(IdentityMultiLevelDataset):
     """Example for a custom MultiLevelDataset class."""
+
+
+def create_standalone_dataset(value=5):
+    ds = xr.Dataset(
+        {"signal": (("lat", "lon"), np.full((4, 8), value))},
+        coords={"lat": np.arange(4) + 0.5, "lon": np.arange(8) + 0.5},
+    ).chunk({"lat": 2, "lon": 2})
+    return BaseMultiLevelDataset(ds, num_levels=2)
+
+
+def create_invalid_standalone_dataset():
+    return xr.Dataset()
 
 
 def broken_ml_dataset_factory_1():

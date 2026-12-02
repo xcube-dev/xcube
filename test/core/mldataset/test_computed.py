@@ -32,6 +32,18 @@ def get_script_dir():
 
 
 class ComputedMultiLevelDatasetTest(unittest.TestCase):
+    def test_per_level_computation_still_requires_inputs(self):
+        with self.assertRaisesRegex(ValueError, r"Input dataset\(s\) missing"):
+            ComputedMultiLevelDataset(
+                os.path.join(
+                    os.path.dirname(__file__), "..", "..", "webapi", "res", "script.py"
+                ),
+                "compute_dataset",
+                [],
+                lambda ds_id: None,
+                ds_id="missing-inputs",
+            )
+
     def test_it(self):
         ml_ds2 = ComputedMultiLevelDataset(
             os.path.join(

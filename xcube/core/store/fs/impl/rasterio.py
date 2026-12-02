@@ -133,6 +133,9 @@ class RasterIoAccessor:
             name = array.name or "data"
             dataset[name] = array
             dataset = dataset.squeeze(drop=True)
+            # Dataset construction and squeezing do not preserve the
+            # DataArray's file-manager close callback.
+            dataset.set_close(array.close)
         return dataset
 
     def open_dataset(

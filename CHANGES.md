@@ -1,5 +1,13 @@
 ## Changes in 1.14.2 (in progress)
 
+* Added a serve demo for twelve synthetic monthly COGs with native overviews,
+  loaded by a standalone Python MLD factory function.
+* Added `ConcatenatedMultiLevelDataset` and `open_ml_dataset_from_cogs` for
+  single-timestep file collections with lazy pixel reads and native overviews.
+* Preserve the raster file close callback when wrapping a raster DataArray
+  as a Dataset with `band_as_variable=False`.
+* Close the original source of `BaseMultiLevelDataset`, including when no
+  levels were requested or rechunking replaced the source close callback.
 * Added direct, cached access to NetCDF datasets stored in S3, avoiding a
   temporary local download.
 * Update Docker image documentation (#1260)

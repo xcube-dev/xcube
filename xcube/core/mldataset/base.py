@@ -65,6 +65,15 @@ class BaseMultiLevelDataset(LazyMultiLevelDataset):
     def agg_methods(self):
         return self._agg_methods
 
+    def close(self):
+        with self.lock:
+            try:
+                super().close()
+            finally:
+                # Rechunked levels do not retain the source close callback.
+                # Also release the source if no level was ever requested.
+                self._base_dataset.close()
+
     def _get_num_levels_lazily(self) -> int:
         gm = self.grid_mapping
         return get_num_levels(gm.size, gm.tile_size)

@@ -66,6 +66,7 @@ class ComputedMultiLevelDataset(LazyMultiLevelDataset):
         input_parameters: Optional[Mapping[str, Any]] = None,
         ds_id: str = "",
         exception_type: type = ValueError,
+        require_inputs: bool = True,
     ) -> tuple[str, Callable]:
         assert_instance(script_path, str, name="script_path")
         assert_given(script_path, name="script_path")
@@ -94,7 +95,7 @@ class ComputedMultiLevelDataset(LazyMultiLevelDataset):
                 )
             callable_ref = f"{module_name}:{callable_name}"
 
-        if not input_ml_dataset_ids:
+        if require_inputs and not input_ml_dataset_ids:
             raise exception_type(
                 f"Invalid in-memory dataset descriptor {ds_id!r}:"
                 f" Input dataset(s) missing for callable {callable_name!r}"
@@ -233,6 +234,7 @@ def _open_ml_dataset_from_python_code(
             input_parameters=input_parameters,
             ds_id=ds_id,
             exception_type=exception_type,
+            require_inputs=False,
         )
         input_datasets = [
             input_ml_dataset_getter(ds_id) for ds_id in input_ml_dataset_ids
