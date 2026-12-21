@@ -260,7 +260,12 @@ class DatasetNetcdfFsDataAccessor(DatasetFsDataAccessor):
         if is_local_fs(fs):
             file_path = data_id
         elif is_https_fs(fs):
-            file_path = f"https://{data_id}#mode=bytes"
+            if not data_id.startswith(("http://", "https://")):
+                protocol = self.get_protocol()
+                if protocol not in ("http", "https"):
+                    protocol = "https"
+                data_id = f"{protocol}://{data_id}"
+            file_path = f"{data_id}#mode=bytes"
         elif is_s3_fs(fs):
             if root and not data_id.startswith(f"{root}{fs.sep}"):
                 data_id = f"{root}{fs.sep}{data_id}"

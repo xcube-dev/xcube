@@ -1,5 +1,7 @@
 ## Changes in 1.14.2 (in progress)
 
+* Added an HTTP data store and fixed HTTP and HTTPS URL handling when opening
+  remote datasets. Added documentation and an example notebook for both stores.
 * Added direct, cached access to NetCDF datasets stored in S3, avoiding a
   temporary local download.
 * Update Docker image documentation (#1260)

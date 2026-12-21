@@ -225,7 +225,8 @@ The following filesystem-based data stores are available in xcube:
 * `"s3"` for AWS S3 compatible object storage; 
 * `"abfs"` for Azure blob storage;
 * `"memory"` for mimicking an in-memory filesystem;
-* `"https"` for https protocols;
+* `"http"` for HTTP resources;
+* `"https"` for HTTPS resources;
 * `"ftp"` for FTP server;
 * `"reference"` for read-only `fsspec` reference file systems.
 
@@ -239,6 +240,21 @@ All filesystem-based data store have the following parameters:
 * `excludes: list[str]` - A list of paths to exclude from the store. 
   May contain wildcards `*` and `?`. Defaults to `UNDEFINED`.
 * `storage_options: dict[str, any]` - Filesystem-specific options.
+
+For `http` and `https`, `root` may be a host and path without a scheme, or a
+full URL. If the scheme is omitted, the store ID supplies it:
+
+```python
+from xcube.core.store import new_data_store
+
+http_store = new_data_store("http", root="example.org/data")
+https_store = new_data_store("https", root="https://example.org/data")
+
+dataset = https_store.open_data("sample.tif")
+```
+
+The dataset URL in this example is `https://example.org/data/sample.tif`.
+An explicitly supplied URL scheme is preserved.
 
 The `reference` store has the following additional parameters:
 * `refs: list` - List of references to use for this instance. Items can be:

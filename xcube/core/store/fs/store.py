@@ -128,6 +128,11 @@ class BaseFsDataStore(DefaultSearchMixin, MutableDataStore):
         implementation instantiates the filesystem.
         """
         protocol = self.fs.protocol
+        if not isinstance(protocol, str) and "http" in protocol and "https" in protocol:
+            for scheme in ("http", "https"):
+                if self._raw_root.startswith(f"{scheme}://"):
+                    return scheme
+            raise DataStoreError("HTTP filesystem requires an explicit protocol or URL")
         return protocol if isinstance(protocol, str) else protocol[0]
 
     @property
@@ -160,7 +165,12 @@ class BaseFsDataStore(DefaultSearchMixin, MutableDataStore):
                 root = self._raw_root
                 if is_local:
                     root = os.path.abspath(root)
-                self._root = pathlib.Path(root).as_posix()
+                if self.protocol in ("http", "https"):
+                    if root and not root.startswith(("http://", "https://")):
+                        root = f"{self.protocol}://{root}"
+                    self._root = root.rstrip("/")
+                else:
+                    self._root = pathlib.Path(root).as_posix()
         return self._root
 
     @property
@@ -244,8 +254,6 @@ class BaseFsDataStore(DefaultSearchMixin, MutableDataStore):
         assert_given(data_id, "data_id")
         if self._is_data_type_available(data_id, data_type):
             fs_path = self._convert_data_id_into_fs_path(data_id)
-            if self.protocol == "https":
-                fs_path = f"{self.protocol}://{fs_path}"
             return self.fs.exists(fs_path)
         return False
 
@@ -589,6 +597,10 @@ class BaseFsDataStore(DefaultSearchMixin, MutableDataStore):
         assert_given(data_id, "data_id")
         root = self.root
         fs_path = f"{root}/{data_id}" if root else data_id
+        if self.protocol in ("http", "https") and not fs_path.startswith(
+            ("http://", "https://")
+        ):
+            fs_path = f"{self.protocol}://{fs_path}"
         return fs_path
 
     def _assert_valid_data_type(self, data_type: DataType):
