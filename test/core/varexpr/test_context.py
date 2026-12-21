@@ -197,6 +197,67 @@ class VarExprContextTest(unittest.TestCase):
             ctx.evaluate(BOMB)
 
     # noinspection PyMethodMayBeStatic
+    def test_that_attributes_of_plain_values_are_not_accessible(self):
+        ctx = VarExprContext(dataset)
+
+        # ufunc results computed from numbers or tuples
+        with pytest.raises(
+            VarExprError,
+            match="illegal use of attribute 'size' of 'ndarray' object",
+        ):
+            ctx.evaluate("A + (0 if add((1, 2), (0, 0)).size else 0)")
+        with pytest.raises(
+            VarExprError,
+            match="illegal use of attribute 'size' of 'float64' object",
+        ):
+            ctx.evaluate("A + (0 if sin(0.0).size else 0)")
+
+        # numbers and strings
+        with pytest.raises(
+            VarExprError,
+            match="illegal use of attribute 'is_integer' of 'float' object",
+        ):
+            ctx.evaluate("A + (0 if pi.is_integer() else 0)")
+        with pytest.raises(
+            VarExprError,
+            match="illegal use of attribute 'upper' of 'str' object",
+        ):
+            ctx.evaluate("A + (0 if 'a'.upper() else 0)")
+
+        # functions
+        with pytest.raises(
+            VarExprError,
+            match="illegal use of attribute 'nin' of 'function' object",
+        ):
+            ctx.evaluate("A + (0 if sin.nin else 0)")
+
+        # tuple results of ufuncs called with dataset variables
+        with pytest.raises(VarExprError, match="has no attribute 'size'"):
+            ctx.evaluate("A + (0 if divmod(B, 2)[0].size else 0)")
+
+    # noinspection PyMethodMayBeStatic
+    def test_that_ufunc_results_still_work(self):
+        ctx = VarExprContext(dataset)
+
+        result = ctx.evaluate("A + sin(0.0)")
+        self.assertIsInstance(result, xr.DataArray)
+        np.testing.assert_equal(result.values, var_a_data)
+
+        result = ctx.evaluate("A if sin(0.0) > 0 else B")
+        np.testing.assert_equal(result.values, var_b_data)
+
+        result = ctx.evaluate("sqrt(B) + sin(pi / 2)")
+        np.testing.assert_almost_equal(result.values, np.sqrt(var_b_data) + 1.0)
+
+        result = ctx.evaluate("A + add((1, 2), (0, 0))")
+        np.testing.assert_equal(result.values, var_a_data + np.array([1, 2]))
+
+        # tuple results of ufuncs are now usable
+        result = ctx.evaluate("divmod(B, 2)[0]")
+        self.assertIsInstance(result, xr.DataArray)
+        np.testing.assert_equal(result.values, var_b_data // 2)
+
+    # noinspection PyMethodMayBeStatic
     def test_invalid_expression_cases(self):
         ctx = VarExprContext(dataset)
 

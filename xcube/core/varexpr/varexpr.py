@@ -48,6 +48,16 @@ _COMPARISON_OPS: Mapping[str, BinaryFunction] = {
     "IsNot": lambda x, y: x is not y,
 }
 
+# Attribute access is refused on values whose type comes from these
+# packages: numbers, strings, containers, functions, modules, classes,
+# and numpy and xarray objects.
+_PLAIN_VALUE_PACKAGES = ("builtins", "numpy", "xarray")
+
+
+def _is_plain_value(value: Any) -> bool:
+    module = type(value).__module__ or ""
+    return module.split(".")[0] in _PLAIN_VALUE_PACKAGES
+
 
 def parse(code: str) -> "VarExpr":
     # noinspection PyTypeChecker
@@ -99,6 +109,11 @@ class Attribute(VarExpr):
         if self.attr.startswith("_"):
             raise VarExprError(f"illegal use of protected attribute {self.attr!r}")
         value = self.value.evaluate(names)
+        if _is_plain_value(value):
+            raise VarExprError(
+                f"illegal use of attribute {self.attr!r}"
+                f" of {type(value).__name__!r} object"
+            )
         try:
             return getattr(value, self.attr)
         except AttributeError as e:
