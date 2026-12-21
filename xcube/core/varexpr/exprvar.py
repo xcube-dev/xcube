@@ -143,6 +143,9 @@ class ExprVar:
 
     @staticmethod
     def __wrap(v):
+        if isinstance(v, tuple):
+            # e.g. divmod(), frexp(), modf() return tuples
+            return tuple(ExprVar.__wrap(e) for e in v)
         return ExprVar(v) if isinstance(v, xr.DataArray) else v
 
     @staticmethod

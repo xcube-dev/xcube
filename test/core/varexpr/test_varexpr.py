@@ -6,6 +6,7 @@ import math
 import unittest
 
 import pytest
+import xarray as xr
 
 from xcube.core.varexpr import VarExprError, evaluate
 
@@ -49,6 +50,38 @@ class VarExprEvaluateTest(unittest.TestCase):
             VarExprError, match="illegal use of protected attribute '__class__'"
         ):
             evaluate("A.__class__", names)
+
+        with pytest.raises(
+            VarExprError, match="illegal use of attribute 'upper' of 'str' object"
+        ):
+            evaluate("'a'.upper()", names)
+
+        with pytest.raises(
+            VarExprError,
+            match="illegal use of attribute 'bit_length' of 'int' object",
+        ):
+            evaluate("A.x.bit_length()", names)
+
+        with pytest.raises(
+            VarExprError, match="illegal use of attribute 'count' of 'tuple' object"
+        ):
+            evaluate("(1, 2).count(1)", names)
+
+        with pytest.raises(
+            VarExprError, match="illegal use of attribute 'x' of 'type' object"
+        ):
+            evaluate("C.x", {"C": A})
+
+        with pytest.raises(
+            VarExprError, match="illegal use of attribute 'pi' of 'module' object"
+        ):
+            evaluate("m.pi", {"m": math})
+
+        with pytest.raises(
+            VarExprError,
+            match="illegal use of attribute 'values' of 'DataArray' object",
+        ):
+            evaluate("D.values", {"D": xr.DataArray([1, 2], dims="x")})
 
     def test_subscript(self):
         names = {"A": [10, 11, 12]}
