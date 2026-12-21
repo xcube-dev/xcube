@@ -213,6 +213,12 @@ class FtpFsAccessor(FsAccessor):
         )
 
 
+class HttpFsAccessor(FsAccessor):
+    @classmethod
+    def get_protocol(cls) -> str:
+        return "http"
+
+
 class HttpsFsAccessor(FsAccessor):
     @classmethod
     def get_protocol(cls) -> str:

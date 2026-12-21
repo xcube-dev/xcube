@@ -18,10 +18,9 @@ from xcube.core.new import new_cube
 from xcube.core.store.fs.impl.rasterio import (
     DatasetGeoTiffFsDataAccessor,
     DatasetJ2kFsDataAccessor,
-    MultiLevelDatasetGeoTiffFsDataAccessor,
-    MultiLevelDatasetJ2kFsDataAccessor,
     RasterioMultiLevelDataset,
 )
+from xcube.core.store.fs.registry import get_fs_data_accessor_class
 from xcube.util.jsonschema import JsonSchema
 
 _COG_TEST_FILE = "sample-cog.tif"
@@ -102,7 +101,7 @@ class RasterIoMultiLevelDatasetTest(unittest.TestCase):
 
     def test_local_fs(self):
         fs, cog_path = self.get_params(_COG_TEST_FILE)
-        ml_dataset = RasterioMultiLevelDataset(fs, None, cog_path)
+        ml_dataset = RasterioMultiLevelDataset(fs, None, cog_path, protocol="file")
         self.assertIsInstance(ml_dataset, RasterioMultiLevelDataset)
         self.assertEqual(3, ml_dataset.num_levels)
         self.assertEqual(cog_path, ml_dataset.ds_id)
@@ -124,7 +123,7 @@ class MultiLevelDatasetGeoTiffFsDataAccessorTest(unittest.TestCase):
 
     def test_read_cog(self):
         fs, cog_path = RasterIoMultiLevelDatasetTest.get_params(_COG_TEST_FILE)
-        ml_data_opener = MultiLevelDatasetGeoTiffFsDataAccessor()
+        ml_data_opener = get_fs_data_accessor_class("file", "mldataset", "geotiff")()
         ml_dataset = ml_data_opener.open_data(
             cog_path, fs=fs, root=None, tile_size=[256, 256]
         )
@@ -142,7 +141,7 @@ class MultiLevelDatasetGeoTiffFsDataAccessorTest(unittest.TestCase):
 
     def test_read_geotiff(self):
         fs, tiff_path = RasterIoMultiLevelDatasetTest.get_params(_GEOTIFF_TEST_FILE)
-        data_opener = MultiLevelDatasetGeoTiffFsDataAccessor()
+        data_opener = get_fs_data_accessor_class("file", "mldataset", "geotiff")()
 
         ml_dataset = data_opener.open_data(
             tiff_path, fs=fs, root=None, tile_size=[512, 512]
@@ -155,7 +154,7 @@ class MultiLevelDatasetGeoTiffFsDataAccessorTest(unittest.TestCase):
 
     def test_read_geotiff_single_dataarray(self):
         fs, tiff_path = RasterIoMultiLevelDatasetTest.get_params(_GEOTIFF_TEST_FILE)
-        data_opener = MultiLevelDatasetGeoTiffFsDataAccessor()
+        data_opener = get_fs_data_accessor_class("file", "mldataset", "geotiff")()
 
         ml_dataset = data_opener.open_data(
             tiff_path, fs=fs, root=None, tile_size=[512, 512], band_as_variable=False
@@ -184,7 +183,7 @@ class MultiLevelDatasetJ2kFsDataAccessorTest(unittest.TestCase):
 
     def test_read(self):
         fs, file_path = RasterIoMultiLevelDatasetTest.get_params(_JPEG2000_TEST_FILE)
-        data_opener = MultiLevelDatasetJ2kFsDataAccessor()
+        data_opener = get_fs_data_accessor_class("file", "mldataset", "j2k")()
 
         ml_dataset = data_opener.open_data(
             file_path, fs=fs, root=None, tile_size=[512, 512]
@@ -199,7 +198,7 @@ class MultiLevelDatasetJ2kFsDataAccessorTest(unittest.TestCase):
         fs, file_path = RasterIoMultiLevelDatasetTest.get_params(
             _JPEG2000_SINGLE_BAND_TEST_FILE, False
         )
-        data_opener = MultiLevelDatasetJ2kFsDataAccessor()
+        data_opener = get_fs_data_accessor_class("file", "mldataset", "j2k")()
 
         ml_dataset = data_opener.open_data(
             _JPEG2000_SINGLE_BAND_TEST_FILE, fs=fs, root=file_path, tile_size=[512, 512]
@@ -346,7 +345,7 @@ class ObjectStorageMultiLevelDatasetTest(S3Test):
 
     def test_s3_fs_tif(self):
         data_id = f"xcube-examples/{_COG_TEST_FILE}"
-        ml_dataset = RasterioMultiLevelDataset(self._s3, None, data_id)
+        ml_dataset = RasterioMultiLevelDataset(self._s3, None, data_id, protocol="s3")
         self.assertEqual(3, ml_dataset.num_levels)
         self.assertEqual((343, 343), ml_dataset.get_dataset(0).band_1.shape)
         dataset_path = f"xcube-examples/{_GEOTIFF_TEST_FILE}"
@@ -362,7 +361,7 @@ class ObjectStorageMultiLevelDatasetTest(S3Test):
 
     def test_s3_fs_jp2(self):
         data_id = f"xcube-examples/{_JPEG2000_TEST_FILE}"
-        ml_dataset = RasterioMultiLevelDataset(self._s3, None, data_id)
+        ml_dataset = RasterioMultiLevelDataset(self._s3, None, data_id, protocol="s3")
         self.assertEqual(3, ml_dataset.num_levels)
         self.assertEqual((1387, 1491), ml_dataset.get_dataset(0).band_1.shape)
         dataset_path = f"xcube-examples/{_JPEG2000_TEST_FILE}"

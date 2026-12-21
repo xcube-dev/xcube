@@ -26,6 +26,8 @@ class ListDataStoreTest(unittest.TestCase):
         self.assertIn("s3", ids)
         self.assertIn("memory", ids)
         self.assertIn("ftp", ids)
+        self.assertIn("http", ids)
+        self.assertIn("https", ids)
         self.assertIn("reference", ids)
 
     def test_list_data_store_ids_detail(self):

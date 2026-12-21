@@ -83,6 +83,7 @@ _FS_STORAGE_ITEMS = (
     ("abfs", "Azure blob compatible object storage"),
     ("file", "local filesystem"),
     ("ftp", "FTP filesystem"),
+    ("http", "HTTP filesystem"),
     ("https", "HTTPS filesystem"),
     ("memory", "in-memory filesystem"),
     ("s3", "AWS S3 compatible object storage"),

@@ -189,6 +189,7 @@ class RasterioMultiLevelDataset(LazyMultiLevelDataset):
     fs: abstract file system
     root: An optional root pointing to where the data is located
     data_id: the data id
+    protocol: the selected filesystem protocol
     open_params: Any additional parameters to be considered when opening the data
     """
 
@@ -197,12 +198,14 @@ class RasterioMultiLevelDataset(LazyMultiLevelDataset):
         fs: fsspec.AbstractFileSystem,
         root: Optional[str],
         data_id: str,
+        protocol: str,
         **open_params: dict[str, Any],
     ):
         super().__init__(ds_id=data_id)
         self._fs = fs
         self._root = root
         self._path = data_id
+        self._protocol = protocol
         self._open_params = open_params
         self._file_url = self._get_file_url()
         self._rio_accessor = RasterIoAccessor(self._fs)
@@ -221,14 +224,13 @@ class RasterioMultiLevelDataset(LazyMultiLevelDataset):
         )
 
     def _get_file_url(self):
-        protocol = (
-            self._fs.protocol
-            if isinstance(self._fs.protocol, str)
-            else self._fs.protocol[0]
-        )
+        if self._path.startswith(("http://", "https://")):
+            return self._path
         if self._root and not self._path.startswith(self._root + self._fs.sep):
-            return protocol + "://" + self._root + self._fs.sep + self._path
-        return protocol + "://" + self._path
+            if self._root.startswith(("http://", "https://")):
+                return self._root + self._fs.sep + self._path
+            return self._protocol + "://" + self._root + self._fs.sep + self._path
+        return self._protocol + "://" + self._path
 
 
 class DatasetRasterIoFsDataAccessor(FsDataAccessor, ABC):
@@ -247,9 +249,18 @@ class DatasetRasterIoFsDataAccessor(FsDataAccessor, ABC):
         assert_instance(data_id, str, name="data_id")
         fs, root, storage_options, open_params = self.load_fs(open_params)
 
-        protocol = fs.protocol if isinstance(fs.protocol, str) else fs.protocol[0]
-        if root is not None and not data_id.startswith(root + fs.sep):
-            file_path = protocol + "://" + root + fs.sep + data_id
+        protocol = self.get_protocol()
+        if protocol == "abstract" and not data_id.startswith(("http://", "https://")):
+            protocol = fs.protocol
+            if not isinstance(protocol, str):
+                protocol = protocol[0]
+        if data_id.startswith(("http://", "https://")):
+            file_path = data_id
+        elif root and not data_id.startswith(root + fs.sep):
+            prefix = (
+                "" if root.startswith(("http://", "https://")) else protocol + "://"
+            )
+            file_path = prefix + root + fs.sep + data_id
         else:
             file_path = protocol + "://" + data_id
         if fs not in self._rio_accessors.keys():
@@ -311,7 +322,9 @@ class MultiLevelDatasetRasterioFsDataAccessor(FsDataAccessor, ABC):
     def open_data(self, data_id: str, **open_params) -> MultiLevelDataset:
         assert_instance(data_id, str, name="data_id")
         fs, root, storage_options, open_params = self.load_fs(open_params)
-        return RasterioMultiLevelDataset(fs, root, data_id, **open_params)
+        return RasterioMultiLevelDataset(
+            fs, root, data_id, protocol=self.get_protocol(), **open_params
+        )
 
 
 class MultiLevelDatasetJ2kFsDataAccessor(
